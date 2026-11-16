@@ -93,14 +93,14 @@ pub struct RunpodConfig {
 impl RunpodBuilder {
     /// Returns the default REST URL for the Runpod API.
     fn default_rest_url() -> String {
-        "https://rest.runpod.io/v1".to_string()
+        "https://api.runpod.io/v2".to_string()
     }
 
     /// Returns the default API URL for the Runpod serverless endpoints.
     #[cfg(feature = "serverless")]
     #[cfg_attr(docsrs, doc(cfg(feature = "serverless")))]
     fn default_api_url() -> String {
-        "https://api.runpod.io/v2".to_string()
+        "https://api.runpod.ai/v2".to_string()
     }
 
     /// Returns the default timeout.
@@ -336,9 +336,9 @@ mod tests {
         let config = RunpodConfig::builder().with_api_key("test_key").build()?;
 
         assert_eq!(config.api_key(), "test_key");
-        assert_eq!(config.rest_url(), "https://rest.runpod.io/v1");
+        assert_eq!(config.rest_url(), "https://api.runpod.io/v2");
         #[cfg(feature = "serverless")]
-        assert_eq!(config.api_url(), "https://api.runpod.io/v2");
+        assert_eq!(config.api_url(), "https://api.runpod.ai/v2");
         assert_eq!(config.timeout(), Duration::from_secs(30));
 
         Ok(())
@@ -405,7 +405,7 @@ mod tests {
         let config = RunpodConfig::builder().with_api_key("test_key").build()?;
 
         assert_eq!(config.api_key(), "test_key");
-        assert_eq!(config.rest_url(), "https://rest.runpod.io/v1");
+        assert_eq!(config.rest_url(), "https://api.runpod.io/v2");
         assert_eq!(config.timeout(), Duration::from_secs(30));
 
         Ok(())

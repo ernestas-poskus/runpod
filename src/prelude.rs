@@ -9,8 +9,5 @@ pub use crate::model::*;
 pub use crate::serverless::{
     EndpointHealth, JobOutput, JobStatus, ServerlessEndpoint, ServerlessJob, StreamChunk,
 };
-pub use crate::service::{
-    BillingService, EndpointsService, PodsService, RegistryService, TemplatesService,
-    VolumesService,
-};
+pub use crate::service::*;
 pub use crate::{Error, Result, RunpodClient, RunpodConfig};

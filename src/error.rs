@@ -18,7 +18,7 @@ use crate::builder::RunpodBuilderError;
 /// let client: RunpodClient = RunpodClient::from_env()?;
 ///
 /// match client.list_pods(Default::default()).await {
-///     Ok(pods) => println!("Found {} pods", pods.len()),
+///     Ok(page) => println!("Found {} pods", page.pods.len()),
 ///     Err(Error::Http(e)) => println!("Network error: {}", e),
 ///     Err(Error::Config(e)) => println!("Configuration error: {}", e),
 ///     Err(e) => println!("Other error: {}", e),
@@ -40,10 +40,24 @@ pub enum Error {
     ///
     /// This occurs when the SDK fails to parse API responses or serialize
     /// request payloads to/from JSON.
-    #[cfg(feature = "serverless")]
-    #[cfg_attr(docsrs, doc(cfg(feature = "serverless")))]
     #[error("Serialization error: {0}")]
     Serialization(#[from] serde_json::Error),
+
+    /// The API answered with a non-2xx status.
+    ///
+    /// `problem` is the API's problem document (`application/problem+json`).
+    /// When the body is not one, `problem.detail` holds the raw body text.
+    #[error("API error {status}: {} {}", problem.title, problem.detail)]
+    Api {
+        /// HTTP status code.
+        status: u16,
+        /// The problem document returned by the API.
+        problem: crate::model::ErrorResponse,
+    },
+
+    /// The API answered with a 2xx status this SDK version does not expect.
+    #[error("Unexpected HTTP status {0}")]
+    UnexpectedStatus(u16),
 
     /// Configuration error.
     ///

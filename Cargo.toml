@@ -41,7 +41,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 default = ["rustls-tls", "strum"]
 native-tls = ["reqwest/native-tls"]
 rustls-tls = ["reqwest/rustls"]
-serverless = ["dep:serde_json", "dep:pin-project-lite", "dep:tokio"]
+serverless = ["dep:pin-project-lite", "dep:tokio"]
 strum = ["dep:strum"]
 tracing = ["dep:tracing"]
 
@@ -68,20 +68,12 @@ path = "tests/serverless_worker_tests.rs"
 required-features = ["serverless"]
 
 [[test]]
-name = "client_tests"
-path = "tests/client_tests.rs"
+name = "rest_v2_tests"
+path = "tests/rest_v2_tests.rs"
 
 [[test]]
-name = "endpoints_tests"
-path = "tests/endpoints_tests.rs"
-
-[[test]]
-name = "volumes_tests"
-path = "tests/volumes_tests.rs"
-
-[[test]]
-name = "billing_tests"
-path = "tests/billing_tests.rs"
+name = "spec_examples"
+path = "tests/spec_examples.rs"
 
 [[test]]
 name = "serverless_endpoint_tests"
@@ -108,7 +100,6 @@ features = ["derive"]
 [dependencies.serde_json]
 version = "1.0"
 features = []
-optional = true
 
 [dependencies.strum]
 version = "0.28"

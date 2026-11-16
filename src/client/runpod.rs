@@ -25,18 +25,21 @@ use crate::builder::RunpodBuilder;
 /// - **Thread-safe**: Safe to use across multiple threads
 /// - **Cheap to clone**: Uses `Arc` internally for efficient cloning
 /// - **Automatic authentication**: Handles API key authentication automatically
-/// - **Comprehensive coverage**: Access to all RunPod services (Pods, Endpoints, Templates, etc.)
+/// - **Comprehensive coverage**: Access to every area of the Runpod REST API v2
 ///
 /// # Services
 ///
-/// The client implements V1 API service traits that provide direct access to API methods:
+/// The client implements one service trait per area of the REST API v2, for example:
 ///
-/// - [`PodsService`](crate::service::PodsService) - Pod lifecycle management
-/// - [`EndpointsService`](crate::service::EndpointsService) - Serverless endpoint operations
+/// - [`PodsService`](crate::service::PodsService) - Pod lifecycle, logs and exec
+/// - [`ServerlessService`](crate::service::ServerlessService) - Serverless endpoints, workers and metrics
 /// - [`TemplatesService`](crate::service::TemplatesService) - Template creation and management
-/// - [`VolumesService`](crate::service::VolumesService) - Network volume operations
-/// - [`RegistryService`](crate::service::RegistryService) - Registry authentication
+/// - [`NetworkVolumesService`](crate::service::NetworkVolumesService) - Network volume operations
+/// - [`RegistriesService`](crate::service::RegistriesService) - Container registry credentials
 /// - [`BillingService`](crate::service::BillingService) - Usage and billing information
+/// - [`CatalogService`](crate::service::CatalogService) - GPU, CPU and data center catalog
+///
+/// See the [`service`](crate::service) module for the full list.
 ///
 /// # Examples
 ///
@@ -52,7 +55,7 @@ use crate::builder::RunpodBuilder;
 ///
 /// // List all pods
 /// let pods = client.list_pods(ListPodsQuery::default()).await?;
-/// println!("Found {} pods", pods.len());
+/// println!("Found {} pods", pods.pods.len());
 /// # Ok(())
 /// # }
 /// ```
@@ -61,13 +64,13 @@ use crate::builder::RunpodBuilder;
 ///
 /// ```no_run
 /// use runpod_sdk::{RunpodConfig, RunpodClient, Result};
-/// use runpod_sdk::service::{PodsService, EndpointsService, TemplatesService};
+/// use runpod_sdk::service::{PodsService, ServerlessService, TemplatesService};
 /// use std::time::Duration;
 ///
 /// # async fn example() -> Result<()> {
 /// let client = RunpodConfig::builder()
 ///     .with_api_key("your-api-key")
-///     .with_rest_url("https://rest.runpod.io/v1")
+///     .with_rest_url("https://api.runpod.io/v2")
 ///     .with_timeout(Duration::from_secs(30))
 ///     .build_client()?;
 ///
@@ -95,7 +98,7 @@ use crate::builder::RunpodBuilder;
 ///     let client = client.clone();
 ///     task::spawn(async move {
 ///         let pods = client.list_pods(Default::default()).await?;
-///         println!("Thread {}: Found {} pods", i, pods.len());
+///         println!("Thread {}: Found {} pods", i, pods.pods.len());
 ///         Ok::<(), runpod_sdk::Error>(())
 ///     })
 /// }).collect();
@@ -213,106 +216,20 @@ impl RunpodClient {
             .timeout(self.inner.config.timeout())
     }
 
-    /// Creates a GET request.
+    /// Creates a request against the REST API base URL.
     #[cfg_attr(
         feature = "tracing",
-        tracing::instrument(
-            skip(self),
-            target = TRACING_TARGET_CLIENT,
-            fields(method = "GET", path, url)
-        )
+        tracing::instrument(skip(self), target = TRACING_TARGET_CLIENT, fields(%method, path))
     )]
-    pub(crate) fn get(&self, path: &str) -> RequestBuilder {
+    pub(crate) fn request(&self, method: reqwest::Method, path: &str) -> RequestBuilder {
         let url = format!("{}{}", self.inner.config.rest_url(), path);
 
         #[cfg(feature = "tracing")]
-        tracing::trace!(target: TRACING_TARGET_CLIENT,
-            url = %url,
-            method = "GET",
-            "Creating HTTP GET request"
-        );
+        tracing::trace!(target: TRACING_TARGET_CLIENT, url = %url, %method, "Creating HTTP request");
 
         self.inner
             .client
-            .get(&url)
-            .bearer_auth(self.inner.config.api_key())
-            .timeout(self.inner.config.timeout())
-    }
-
-    /// Creates a POST request.
-    #[cfg_attr(
-        feature = "tracing",
-        tracing::instrument(
-            skip(self),
-            target = TRACING_TARGET_CLIENT,
-            fields(method = "POST", path, url)
-        )
-    )]
-    pub(crate) fn post(&self, path: &str) -> RequestBuilder {
-        let url = format!("{}{}", self.inner.config.rest_url(), path);
-
-        #[cfg(feature = "tracing")]
-        tracing::trace!(target: TRACING_TARGET_CLIENT,
-            url = %url,
-            method = "POST",
-            "Creating HTTP POST request"
-        );
-
-        self.inner
-            .client
-            .post(&url)
-            .bearer_auth(self.inner.config.api_key())
-            .timeout(self.inner.config.timeout())
-    }
-
-    /// Creates a PATCH request.
-    #[cfg_attr(
-        feature = "tracing",
-        tracing::instrument(
-            skip(self),
-            target = TRACING_TARGET_CLIENT,
-            fields(method = "PATCH", path, url)
-        )
-    )]
-    pub(crate) fn patch(&self, path: &str) -> RequestBuilder {
-        let url = format!("{}{}", self.inner.config.rest_url(), path);
-
-        #[cfg(feature = "tracing")]
-        tracing::trace!(target: TRACING_TARGET_CLIENT,
-            url = %url,
-            method = "PATCH",
-            "Creating HTTP PATCH request"
-        );
-
-        self.inner
-            .client
-            .patch(&url)
-            .bearer_auth(self.inner.config.api_key())
-            .timeout(self.inner.config.timeout())
-    }
-
-    /// Creates a DELETE request.
-    #[cfg_attr(
-        feature = "tracing",
-        tracing::instrument(
-            skip(self),
-            target = TRACING_TARGET_CLIENT,
-            fields(method = "DELETE", path, url)
-        )
-    )]
-    pub(crate) fn delete(&self, path: &str) -> RequestBuilder {
-        let url = format!("{}{}", self.inner.config.rest_url(), path);
-
-        #[cfg(feature = "tracing")]
-        tracing::trace!(target: TRACING_TARGET_CLIENT,
-            url = %url,
-            method = "DELETE",
-            "Creating HTTP DELETE request"
-        );
-
-        self.inner
-            .client
-            .delete(&url)
+            .request(method, &url)
             .bearer_auth(self.inner.config.api_key())
             .timeout(self.inner.config.timeout())
     }
@@ -346,7 +263,7 @@ impl RunpodClient {
     /// # Environment Variables
     ///
     /// - `RUNPOD_API_KEY` - Your RunPod API key (required)
-    /// - `RUNPOD_BASE_URL` - Base URL for the API (optional, defaults to <https://rest.runpod.io/v1>)
+    /// - `RUNPOD_BASE_URL` - Base URL for the API (optional, defaults to <https://api.runpod.io/v2>)
     /// - `RUNPOD_TIMEOUT_SECS` - Request timeout in seconds (optional, defaults to 30)
     ///
     /// # Example

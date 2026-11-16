@@ -24,7 +24,7 @@ Add this to your `Cargo.toml`:
 ```toml
 [dependencies]
 tokio = { version = "1.0", features = ["macros", "rt-multi-thread"] }
-runpod-sdk = { version = "0.6", features = ["serverless"] }
+runpod-sdk = { version = "0.9", features = ["serverless"] }
 ```
 
 ## Quick Start
@@ -44,7 +44,7 @@ async fn main() -> Result<()> {
         .build_client()?;
 
     let pods = client.list_pods(Default::default()).await?;
-    println!("Found {} pods", pods.len());
+    println!("Found {} pods", pods.pods.len());
 
     Ok(())
 }
@@ -57,8 +57,8 @@ The SDK can be configured using environment variables:
 | Variable              | Required | Default                     | Description                                                                              |
 | --------------------- | -------- | --------------------------- | ---------------------------------------------------------------------------------------- |
 | `RUNPOD_API_KEY`      | Yes      | -                           | Your RunPod API key from [console settings](https://www.runpod.io/console/user/settings) |
-| `RUNPOD_REST_URL`     | No       | `https://rest.runpod.io/v1` | Custom REST API base URL                                                                 |
-| `RUNPOD_API_URL`      | No       | `https://api.runpod.io/v2`  | Custom API URL for serverless endpoints (requires `serverless` feature)                  |
+| `RUNPOD_REST_URL`     | No       | `https://api.runpod.io/v2`  | Custom REST API base URL                                                                 |
+| `RUNPOD_API_URL`      | No       | `https://api.runpod.ai/v2`  | Custom API URL for serverless endpoints (requires `serverless` feature)                  |
 | `RUNPOD_TIMEOUT_SECS` | No       | `30`                        | Request timeout in seconds (max: 300)                                                    |
 
 ```rust,no_run
@@ -127,5 +127,5 @@ This project is licensed under the MIT License - see the
 ## Resources
 
 - [Runpod Documentation](https://docs.runpod.io/)
-- [Runpod API Reference](https://rest.runpod.io/v1/docs)
+- [Runpod API Reference](https://docs.runpod.io/api-reference-v2/overview)
 - [Full API Documentation](https://docs.rs/runpod-sdk)

@@ -7,7 +7,7 @@ endif
 
 # Environment variables with defaults
 RUNPOD_API_KEY ?=
-RUNPOD_BASE_URL ?= https://rest.runpod.io/v1
+RUNPOD_BASE_URL ?= https://api.runpod.io/v2
 RUNPOD_TIMEOUT_SECS ?= 30
 
 # Make-level logger

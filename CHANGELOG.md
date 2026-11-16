@@ -10,19 +10,38 @@ and this project adheres to
 
 ### Added
 
-- N/A
+- The full Runpod REST API v2 surface: one service trait per API area
+  (`AccountService`, `AuditLogsService`, `BillingService`, `CatalogService`,
+  `ClustersService`, `CostCentersService`, `GlobalVolumesService`,
+  `NetworkVolumesService`, `OrganizationService`, `PodsService`,
+  `RegistriesService`, `ServerlessService`, `SignupService`,
+  `TemplatesService`).
+- `LogStream` for pod and serverless worker log streams (server-sent events).
+- `Error::Api` carrying the v2 problem document, and `Error::UnexpectedStatus`.
+- `codegen/gen.py`, which generates the models and service traits from
+  `openapi.json`, and `tests/spec_examples.rs`, which checks every documented
+  example against the generated types.
 
 ### Changed
 
-- N/A
-
-### Deprecated
-
-- N/A
+- **Breaking:** the REST client targets `https://api.runpod.io/v2` instead of
+  `https://rest.runpod.io/v1`, which Runpod retired on 2026-11-15. Models and
+  method signatures follow the v2 schemas: lists are cursor-paginated
+  (`List*Response { items, pagination }`), endpoints live under
+  `ServerlessService`, registry credentials under `RegistriesService`, pod
+  start/stop/restart/terminate go through `PodsService::pod_action`, and
+  `create_pod` returns `CreatePodResponse::Created` or `::Accepted` (queued).
+- **Breaking:** the serverless job client defaults to `https://api.runpod.ai/v2`,
+  the inference host, since `api.runpod.io/v2` is now the management API.
+- Enum fields accept values this SDK does not know as `Unknown` instead of
+  failing the whole response.
+- `serde_json` is a regular dependency.
 
 ### Removed
 
-- N/A
+- **Breaking:** the v1 models and services (`EndpointsService`,
+  `VolumesService`, `RegistryService`, `*Input`/`*Query` v1 types) and pod
+  `reset`, which v2 does not offer.
 
 ### Fixed
 
