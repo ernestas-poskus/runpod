@@ -10,6 +10,28 @@ and this project adheres to
 
 ### Added
 
+- N/A
+
+### Changed
+
+- N/A
+
+### Deprecated
+
+- N/A
+
+### Removed
+
+- N/A
+
+### Fixed
+
+- N/A
+
+## [0.9.0] - 2026-11-16
+
+### Added
+
 - The full Runpod REST API v2 surface: one service trait per API area
   (`AccountService`, `AuditLogsService`, `BillingService`, `CatalogService`,
   `ClustersService`, `CostCentersService`, `GlobalVolumesService`,
@@ -99,7 +121,8 @@ and this project adheres to
 - Builder pattern support for configuration via `derive_builder`
 - Optional `tracing` feature for logging support
 
-[Unreleased]: https://github.com/ernestas-poskus/runpod/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/ernestas-poskus/runpod/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/ernestas-poskus/runpod/compare/v0.8.0...v0.9.0
 [0.2.2]: https://github.com/ernestas-poskus/runpod/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ernestas-poskus/runpod/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ernestas-poskus/runpod/compare/v0.1.0...v0.2.0
