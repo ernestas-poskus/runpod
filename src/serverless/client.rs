@@ -4,6 +4,10 @@ use std::sync::Arc;
 
 use serde::Serialize;
 
+use super::batch::{
+    AppendRequestsBody, BatchCreated, BatchListResponse, BatchRequestInput, BatchRequestsPage,
+    BatchSummary,
+};
 use super::job::ServerlessJob;
 use super::types::EndpointHealth;
 use crate::{Result, RunpodClient};
@@ -225,6 +229,107 @@ impl ServerlessEndpoint {
         );
 
         Ok(())
+    }
+
+    /// Creates a batch (status `DRAFT`) with optional initial requests.
+    ///
+    /// Pass an empty slice to create an empty draft and append later.
+    /// Limits: 5,000 requests per batch, 10 active batches per endpoint.
+    pub async fn create_batch(&self, requests: &[BatchRequestInput]) -> Result<BatchCreated> {
+        let path = format!("{}/batch", self.endpoint_id);
+        let response = self.client.post_api(&path).json(requests).send().await?;
+        Ok(response.error_for_status()?.json().await?)
+    }
+
+    /// Appends requests to a `DRAFT` batch (max 10 MiB per call).
+    pub async fn add_batch_requests(
+        &self,
+        batch_id: &str,
+        requests: &[BatchRequestInput],
+    ) -> Result<()> {
+        let path = format!("{}/batch/{}/requests", self.endpoint_id, batch_id);
+        let body = AppendRequestsBody { requests };
+        let response = self.client.post_api(&path).json(&body).send().await?;
+        response.error_for_status()?;
+        Ok(())
+    }
+
+    /// Finalizes a batch, locking it and making it runnable.
+    pub async fn finalize_batch(&self, batch_id: &str) -> Result<()> {
+        let path = format!("{}/batch/{}/finalize", self.endpoint_id, batch_id);
+        let response = self.client.post_api(&path).send().await?;
+        response.error_for_status()?;
+        Ok(())
+    }
+
+    /// Updates a batch's display name.
+    ///
+    /// The PUT body is undocumented; this sends `{"name": ...}`.
+    pub async fn rename_batch(&self, batch_id: &str, name: &str) -> Result<()> {
+        let path = format!("{}/batch/{}", self.endpoint_id, batch_id);
+        let response = self
+            .client
+            .request_api(reqwest::Method::PUT, &path)
+            .json(&serde_json::json!({ "name": name }))
+            .send()
+            .await?;
+        response.error_for_status()?;
+        Ok(())
+    }
+
+    /// Removes one request from a `DRAFT` batch.
+    pub async fn remove_batch_request(&self, batch_id: &str, request_id: &str) -> Result<()> {
+        let path = format!(
+            "{}/batch/{}/requests/{}",
+            self.endpoint_id, batch_id, request_id
+        );
+        let response = self
+            .client
+            .request_api(reqwest::Method::DELETE, &path)
+            .send()
+            .await?;
+        response.error_for_status()?;
+        Ok(())
+    }
+
+    /// Lists batches for the endpoint, newest first.
+    pub async fn list_batches(&self) -> Result<Vec<BatchSummary>> {
+        let path = format!("{}/batch", self.endpoint_id);
+        let response = self.client.get_api(&path).send().await?;
+        let list: BatchListResponse = response.error_for_status()?.json().await?;
+        Ok(list.into_vec())
+    }
+
+    /// Gets a batch summary with request counts.
+    pub async fn get_batch(&self, batch_id: &str) -> Result<BatchSummary> {
+        let path = format!("{}/batch/{}", self.endpoint_id, batch_id);
+        let response = self.client.get_api(&path).send().await?;
+        Ok(response.error_for_status()?.json().await?)
+    }
+
+    /// Cancels a batch. Queued requests are dropped; in-progress ones finish.
+    pub async fn cancel_batch(&self, batch_id: &str) -> Result<()> {
+        let path = format!("{}/batch/{}/cancel", self.endpoint_id, batch_id);
+        let response = self.client.post_api(&path).send().await?;
+        response.error_for_status()?;
+        Ok(())
+    }
+
+    /// Fetches one page of request results (`offset`, `limit`).
+    pub async fn get_batch_requests(
+        &self,
+        batch_id: &str,
+        offset: u64,
+        limit: u64,
+    ) -> Result<BatchRequestsPage> {
+        let path = format!("{}/batch/{}/requests", self.endpoint_id, batch_id);
+        let response = self
+            .client
+            .get_api(&path)
+            .query(&[("offset", offset), ("limit", limit)])
+            .send()
+            .await?;
+        Ok(response.error_for_status()?.json().await?)
     }
 }
 

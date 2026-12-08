@@ -7,7 +7,9 @@ pub use crate::builder::{RunpodBuilder, RunpodBuilderError};
 pub use crate::model::*;
 #[cfg(feature = "serverless")]
 pub use crate::serverless::{
-    EndpointHealth, JobOutput, JobStatus, ServerlessEndpoint, ServerlessJob, StreamChunk,
+    BatchCreated, BatchRequestInput, BatchRequestResult, BatchRequestsPage, BatchStatus,
+    BatchSummary, EndpointHealth, JobOutput, JobStatus, ServerlessEndpoint, ServerlessJob,
+    StreamChunk,
 };
 pub use crate::service::*;
 pub use crate::{Error, Result, RunpodClient, RunpodConfig};

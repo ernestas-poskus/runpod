@@ -216,6 +216,22 @@ impl RunpodClient {
             .timeout(self.inner.config.timeout())
     }
 
+    /// Creates a request with an arbitrary method against the API endpoint URL (not GraphQL).
+    #[cfg(feature = "serverless")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "serverless")))]
+    pub(crate) fn request_api(&self, method: reqwest::Method, path: &str) -> RequestBuilder {
+        let url = format!("{}/{}", self.inner.config.api_url(), path);
+
+        #[cfg(feature = "tracing")]
+        tracing::trace!(target: TRACING_TARGET_CLIENT, url = %url, %method, "Creating HTTP request to API");
+
+        self.inner
+            .client
+            .request(method, &url)
+            .bearer_auth(self.inner.config.api_key())
+            .timeout(self.inner.config.timeout())
+    }
+
     /// Creates a request against the REST API base URL.
     #[cfg_attr(
         feature = "tracing",
